@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#080b18">
+<title>SIGMA BOY</title>
+<style>
+:root{--cyan:#42e8ff;--pink:#ff4f9a;--gold:#ffd166}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070a15;color:#fff;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+#game{display:block;width:100vw;height:100vh;background:#080b18}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;z-index:3}
+.pill{background:#101a31dd;border:1px solid #42e8ff66;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:800;letter-spacing:1px;box-shadow:0 0 18px #42e8ff22}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#070a15ee,#101b35dd);z-index:5}
+.panel{width:min(440px,100%);text-align:center;padding:28px 22px;border:1px solid #42e8ff88;border-radius:24px;background:linear-gradient(160deg,#111d38f5,#0b1022f5);box-shadow:0 0 45px #42e8ff22}
+.logo{font-size:clamp(38px,10vw,62px);font-weight:1000;letter-spacing:3px;margin:0;color:white;text-shadow:0 0 12px #42e8ff,0 0 30px #287bff}
+.sub{color:#a9c7e9;line-height:1.5;font-size:14px;margin:12px 0 22px}
+button{border:0;border-radius:14px;padding:13px 22px;font-weight:900;font-size:15px;letter-spacing:1px;color:#06101d;background:linear-gradient(90deg,#42e8ff,#83ffdb);box-shadow:0 5px 22px #42e8ff44;cursor:pointer}
+button:active{transform:scale(.97)}
+.small{font-size:12px;color:#8da6c8;margin-top:16px}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;z-index:4;pointer-events:none}
+.group{display:flex;gap:12px;pointer-events:auto}
+.ctrl{width:64px;height:64px;border-radius:18px;border:1px solid #9cefff88;background:#10213dcc;color:#fff;font-size:25px;font-weight:bold;box-shadow:0 0 20px #42e8ff22;touch-action:none}
+#jump{width:78px;background:#382047dd;border-color:#ff70b588;box-shadow:0 0 20px #ff4f9a33}
+.hidden{display:none!important}
+@media(min-width:800px){#controls{opacity:.7}.ctrl{width:58px;height:58px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="pill">SIGMA BOY</div>
+  <div class="pill" id="levelLabel">LEVEL 1 / 3</div>
+  <div class="pill" id="scoreLabel">CRYSTALS: 0</div>
+</div>
+<div id="overlay">
+ <div class="panel">
+  <h1 class="logo">SIGMA BOY</h1>
+  <div id="message" class="sub">A neon adventure. Collect every crystal and reach the glowing portal.<br><br>Move with ◀ ▶ and jump with the pink button.</div>
+  <button id="startBtn">START GAME</button>
+  <div class="small">3 LEVELS • MOBILE CONTROLS • NO DOWNLOAD REQUIRED</div>
+ </div>
+</div>
+<div id="controls" class="hidden">
+ <div class="group">
+  <button class="ctrl" id="left">◀</button>
+  <button class="ctrl" id="right">▶</button>
+ </div>
+ <div class="group"><button class="ctrl" id="jump">↑</button></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'),startBtn=document.getElementById('startBtn'),message=document.getElementById('message'),controls=document.getElementById('controls');
+const levelLabel=document.getElementById('levelLabel'),scoreLabel=document.getElementById('scoreLabel');
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const maps=[
+ {width:1900,platforms:[[0,0,430,34],[500,0,330,34],[900,0,350,34],[1320,0,580,34],[250,105,130,18],[600,155,140,18],[1000,110,150,18],[1450,160,150,18]],crystals:[[300,70],[660,120],[1060,75],[1510,125]],hazards:[[440,0,55,30],[840,0,60,30],[1250,0,70,30]],portal:[1780,-5]},
+ {width:2200,platforms:[[0,0,300,34],[380,0,300,34],[760,0,300,34],[1150,0,330,34],[1580,0,620,34],[160,130,130,18],[500,185,130,18],[900,130,150,18],[1280,190,150,18],[1700,135,150,18]],crystals:[[210,95],[550,150],[950,95],[1330,155],[1750,100]],hazards:[[305,0,75,30],[680,0,80,30],[1060,0,90,30],[1480,0,100,30]],portal:[2070,-5]},
+ {width:2500,platforms:[[0,0,350,34],[440,0,310,34],[850,0,300,34],[1250,0,330,34],[1690,0,300,34],[2100,0,400,34],[180,140,140,18],[560,200,150,18],[950,140,150,18],[1360,210,150,18],[1780,145,150,18],[2200,190,150,18]],crystals:[[230,105],[610,165],[1000,105],[1410,175],[1830,110],[2250,155]],hazards:[[350,0,90,30],[750,0,100,30],[1150,0,100,30],[1580,0,110,30],[1990,0,110,30]],portal:[2380,-5]}
+];
+let level=0,score=0,player,cam=0,keys={},held={left:false,right:false,jump:false},state='menu',particles=[],last=0;
+const groundY=()=>H-90;
+function newPlayer(){return{x:55,y:groundY()-76,vx:0,vy:0,w:28,h:42,onGround:false,inv:0}}
+function loadLevel(){player=newPlayer();cam=0;particles=[];levelLabel.textContent=`LEVEL ${level+1} / 3`;scoreLabel.textContent=`CRYSTALS: ${score}`}
+function start(){level=0;score=0;loadLevel();state='play';overlay.classList.add('hidden');controls.classList.remove('hidden')}
+function show(text,button){message.innerHTML=text;startBtn.textContent=button;overlay.classList.remove('hidden');controls.classList.add('hidden')}
+startBtn.addEventListener('click',()=>{if(state==='won'){start()}else if(state==='dead'){loadLevel();state='play';overlay.classList.add('hidden');controls.classList.remove('hidden')}else start()});
+function bind(id,k){const el=document.getElementById(id);const down=e=>{e.preventDefault();held[k]=true};const up=e=>{e.preventDefault();held[k]=false};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,up))}
+bind('left','left');bind('right','right');bind('jump','jump');
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function rect(x,y,w,h,color,glow){ctx.save();ctx.shadowBlur=glow||0;ctx.shadowColor=color;ctx.fillStyle=color;ctx.fillRect(x,y,w,h);ctx.restore()}
+function circle(x,y,r,color,glow){ctx.save();ctx.shadowBlur=glow||0;ctx.shadowColor=color;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore()}
+function drawBackground(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#080d20');g.addColorStop(1,'#17213b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<65;i++){let x=((i*137-cam*.18)%(W+100)+W+100)%(W+100),y=(i*71)%Math.max(1,H-120);circle(x,y,(i%3)*.45+1,'#9bdfff',5)}
+ // distant skyline
+ for(let i=0;i<18;i++){let x=((i*150-cam*.35)%(W+180)+W+180)%(W+180)-30,h=60+(i*37)%130;rect(x,H-90-h,70,h,'#111d39')}
+ rect(0,H-90,W,90,'#0b1429');rect(0,H-90,W,3,'#42e8ff',12)
+}
+function drawPlayer(){const p=player,x=p.x-cam,y=p.y;ctx.save();ctx.shadowBlur=18;ctx.shadowColor='#42e8ff';ctx.fillStyle='#1c3559';ctx.fillRect(x,y+10,p.w,p.h-10);ctx.fillStyle='#42e8ff';ctx.fillRect(x+4,y+2,p.w-8,17);ctx.fillStyle='#07101f';ctx.fillRect(x+7,y+8,5,4);ctx.fillRect(x+17,y+8,5,4);ctx.fillStyle='#ff4f9a';ctx.fillRect(x+4,y+25,20,5);ctx.restore()}
+function draw(){drawBackground();const m=maps[level],gy=groundY();
+ m.platforms.forEach(([x,y,w,h])=>{let yy=gy-y-h;rect(x-cam,yy,w,h,'#1b3154');rect(x-cam,yy,w,3,'#42e8ff',8)});
+ m.hazards.forEach(([x,y,w,h])=>{let yy=gy-y-h;ctx.fillStyle='#ff477e';ctx.shadowColor='#ff477e';ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(x-cam,gy-y);ctx.lineTo(x-cam+w/2,yy);ctx.lineTo(x-cam+w,gy-y);ctx.closePath();ctx.fill();ctx.shadowBlur=0});
+ m.crystals.forEach((c,i)=>{if(c[2])return;let x=c[0]-cam,y=gy-c[1];ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.shadowBlur=15;ctx.shadowColor='#ffd166';ctx.fillStyle='#ffd166';ctx.fillRect(-8,-8,16,16);ctx.restore()});
+ let [px]=m.portal;let portalX=px-cam,portalY=gy-72;ctx.save();ctx.strokeStyle='#b86bff';ctx.lineWidth=6;ctx.shadowBlur=22;ctx.shadowColor='#b86bff';ctx.beginPath();ctx.ellipse(portalX,portalY+35,24,36,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+ particles.forEach(a=>{circle(a.x-cam,a.y,a.r,a.color,10)});
+ drawPlayer();
+}
+function platformUnder(p,m,oldY){let best=null;for(const [x,y,w,h] of m.platforms){let top=groundY()-y-h;if(p.x+p.w>x&&p.x<x+w&&oldY+p.h<=top+12&&p.y+p.h>=top&&p.vy>=0){if(!best||top<best.top)best={top}}}return best}
+function update(dt){if(state!=='play')return;const p=player,m=maps[level],oldY=p.y;
+ let left=held.left||keys['arrowleft']||keys['a'],right=held.right||keys['arrowright']||keys['d'],jump=held.jump||keys[' ']||keys['arrowup']||keys['w'];
+ p.vx=(right?1:0)-(left?1:0);p.vx*=250;
+ if(jump&&p.onGround){p.vy=-570;p.onGround=false}
+ p.vy+=1450*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(0,Math.min(m.width-p.w,p.x));
+ const plat=platformUnder(p,m,oldY);if(plat){p.y=plat.top-p.h;p.vy=0;p.onGround=true}else p.onGround=false;
+ // Falling onto a gap restarts the current level
+ if(p.y>H+100){state='dead';show('You missed the platform! Try the level again.','RETRY LEVEL');return}
+ const gy=groundY();
+ for(let i=0;i<m.hazards.length;i++){let [x,y,w,h]=m.hazards[i],top=gy-y-h;if(p.x+p.w>x&&p.x<x+w&&p.y+p.h>top+5&&p.y<gy-y){state='dead';show('Watch out for the danger zones! Try again.','RETRY LEVEL');return}}
+ m.crystals.forEach(c=>{if(c[2])return;let cx=c[0],cy=gy-c[1];if(p.x+p.w>cx-12&&p.x<cx+12&&p.y+p.h>cy-12&&p.y<cy+12){c[2]=true;score++;scoreLabel.textContent='CRYSTALS: '+score;for(let n=0;n<8;n++)particles.push({x:cx,y:cy,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,r:2+Math.random()*3,color:'#ffd166',life:.5})}});
+ particles=particles.filter(a=>a.life>0);particles.forEach(a=>{a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt});
+ let [exit]=m.portal;if(p.x>exit-25&&p.x<exit+35&&p.y+p.h>gy-90){let remaining=m.crystals.filter(c=>!c[2]).length;if(remaining===0){if(level<2){level++;loadLevel()}else{state='won';show('YOU DID IT! You completed all 3 levels and collected the crystals.','PLAY AGAIN')}}}
+ cam=Math.max(0,Math.min(m.width-W,p.x-W*.35));
+}
+function loop(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);draw();requestAnimationFrame(loop)}
+loadLevel();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
